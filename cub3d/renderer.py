@@ -130,6 +130,24 @@ def process_events() -> bool:
     return True
 
 
+def get_player_controls() -> tuple[float, float, float]:
+    """Возвращает команды движения и поворота игрока."""
+
+    # Получаем состояние клавиш на текущем кадре.
+    keys = pygame.key.get_pressed()
+
+    # W/S — движение вперёд и назад.
+    forward = float(keys[pygame.K_w]) - float(keys[pygame.K_s])
+
+    # D/A — перемещение вправо и влево.
+    strafe = float(keys[pygame.K_d]) - float(keys[pygame.K_a])
+
+    # Стрелки — поворот камеры.
+    rotation = float(keys[pygame.K_RIGHT]) - float(keys[pygame.K_LEFT])
+
+    return forward, strafe, rotation
+
+
 def render_display(scene: Scene) -> None:
     """Отрисовывает сцену непосредственно в игровом окне."""
 

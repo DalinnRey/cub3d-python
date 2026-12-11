@@ -1,7 +1,11 @@
+from dataclasses import replace
+
 from .model import Scene
+from .movement import ROTATION_SPEED, move_player, rotate_player
 from .renderer import (
     close_window,
     get_fps,
+    get_player_controls,
     open_window,
     present,
     process_events,
@@ -28,14 +32,34 @@ class App:
 
             # Основной игровой цикл.
             while running:
-                # Ограничиваем частоту кадров.
-                tick(60)
+                # Получаем время прошедшего кадра.
+                delta_time = tick(60)
 
                 # Проверяем события окна.
                 running = process_events()
 
                 if not running:
                     break
+
+                # Получаем команды с клавиатуры.
+                forward, strafe, rotation = get_player_controls()
+
+                # Выполняем перемещение с проверкой стен.
+                player = move_player(
+                    self.scene,
+                    forward,
+                    strafe,
+                    delta_time,
+                )
+
+                # Поворачиваем камеру с учётом времени кадра.
+                player = rotate_player(
+                    player,
+                    rotation * ROTATION_SPEED * delta_time,
+                )
+
+                # Создаём новую сцену с обновлённым игроком.
+                self.scene = replace(self.scene, player=player)
 
                 # Рисуем текущую игровую сцену.
                 render_display(self.scene)
@@ -48,5 +72,5 @@ class App:
                 set_window_caption(f"cub3D | {fps:.1f} FPS")
 
         finally:
-            # Закрываем Pygame даже при завершении цикла.
+            # Освобождаем ресурсы Pygame.
             close_window()
