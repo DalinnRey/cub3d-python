@@ -4,3 +4,7 @@ class CubError(Exception):
 
 class SceneFormatError(CubError):
     """Ошибка формата файла сцены .cub."""
+
+
+class RaycastError(CubError):
+    """Ошибка при поиске стены алгоритмом DDA."""
