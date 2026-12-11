@@ -86,3 +86,98 @@ def render_frame(scene: Scene, surface: pygame.Surface) -> None:
                     clipped_end - clipped_start,
                 ),
             )
+
+
+# Текущая поверхность игрового окна.
+_display: pygame.Surface | None = None
+
+# Часы для ограничения FPS и измерения времени кадра.
+_clock: pygame.time.Clock | None = None
+
+
+def open_window(
+    width: int = SCREEN_WIDTH,
+    height: int = SCREEN_HEIGHT,
+    title: str = "cub3D",
+) -> None:
+    """Создаёт игровое окно и инициализирует Pygame."""
+
+    global _display, _clock
+
+    if width <= 0 or height <= 0:
+        raise ValueError("размеры окна должны быть положительными")
+
+    pygame.init()
+
+    _display = pygame.display.set_mode((width, height))
+    pygame.display.set_caption(title)
+
+    _clock = pygame.time.Clock()
+
+
+def process_events() -> bool:
+    """Обрабатывает события окна и клавишу выхода."""
+
+    for event in pygame.event.get():
+        # Закрытие окна завершает игровой цикл.
+        if event.type == pygame.QUIT:
+            return False
+
+        # Клавиша Esc также завершает программу.
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            return False
+
+    return True
+
+
+def render_display(scene: Scene) -> None:
+    """Отрисовывает сцену непосредственно в игровом окне."""
+
+    if _display is None:
+        raise RuntimeError("игровое окно ещё не создано")
+
+    render_frame(scene, _display)
+
+
+def present() -> None:
+    """Показывает отрисованный кадр на экране."""
+
+    if _display is None:
+        raise RuntimeError("игровое окно ещё не создано")
+
+    pygame.display.flip()
+
+
+def tick(fps_limit: int = 60) -> float:
+    """Ограничивает FPS и возвращает время предыдущего кадра в секундах."""
+
+    if _clock is None:
+        raise RuntimeError("игровые часы ещё не созданы")
+
+    return _clock.tick(fps_limit) / 1000.0
+
+
+def get_fps() -> float:
+    """Возвращает измеренную частоту кадров."""
+
+    if _clock is None:
+        return 0.0
+
+    return _clock.get_fps()
+
+
+def set_window_caption(title: str) -> None:
+    """Обновляет заголовок игрового окна."""
+
+    pygame.display.set_caption(title)
+
+
+def close_window() -> None:
+    """Завершает работу Pygame и освобождает ресурсы."""
+
+    global _display, _clock
+
+    pygame.quit()
+
+    _display = None
+    _clock = None
