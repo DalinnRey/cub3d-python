@@ -1,3 +1,6 @@
+from functools import lru_cache
+from pathlib import Path
+
 import pygame
 
 from .model import Scene
@@ -14,6 +17,20 @@ WALL_COLOR_DARK = (140, 140, 140)
 WALL_COLOR_LIGHT = (190, 190, 190)
 
 
+@lru_cache(maxsize=16)
+def _load_texture(path: Path) -> pygame.Surface:
+    """Загружает текстуру из файла и сохраняет её в кеше."""
+
+    # Читаем PNG-файл и преобразуем его в поверхность Pygame.
+    texture = pygame.image.load(str(path))
+
+    # Проверяем, что изображение имеет корректные размеры.
+    if texture.get_width() <= 0 or texture.get_height() <= 0:
+        raise ValueError(f"неправильный размер текстуры: {path}")
+
+    return texture
+
+
 def create_surface(width: int, height: int) -> pygame.Surface:
     """Создаёт поверхность для отрисовки без открытия окна."""
 
@@ -24,7 +41,7 @@ def create_surface(width: int, height: int) -> pygame.Surface:
 
 
 def render_frame(scene: Scene, surface: pygame.Surface) -> None:
-    """Рисует один кадр игровой сцены."""
+    """Рисует один кадр игровой сцены с текстурированными стенами."""
 
     # Получаем размеры поверхности, на которой рисуем.
     screen_width, screen_height = surface.get_size()
@@ -44,16 +61,10 @@ def render_frame(scene: Scene, surface: pygame.Surface) -> None:
 
     # 3. Обрабатываем каждый столбец экрана отдельным лучом.
     for screen_x in range(screen_width):
-        # Определяем положение столбца на плоскости камеры.
         cam_x = camera_x(screen_x, screen_width)
-
-        # Вычисляем направление соответствующего луча.
         ray = ray_direction(scene.player, cam_x)
-
-        # Находим ближайшую стену.
         hit = cast_ray(scene, ray)
 
-        # Защищаемся от некорректного расстояния.
         if hit.distance <= 0.0:
             continue
 
@@ -64,28 +75,38 @@ def render_frame(scene: Scene, surface: pygame.Surface) -> None:
         draw_start = horizon - line_height // 2
         draw_end = draw_start + line_height
 
-        # Обрезаем полосу по границам экрана.
+        # Проверяем, пересекает ли полоса границы экрана.
         clipped_start = max(0, draw_start)
         clipped_end = min(screen_height, draw_end)
 
-        # Выбираем оттенок в зависимости от стороны стены.
-        if hit.side == 0:
-            wall_color = WALL_COLOR_DARK
-        else:
-            wall_color = WALL_COLOR_LIGHT
+        if clipped_end <= clipped_start:
+            continue
 
-        # Рисуем вертикальную полосу шириной один пиксель.
-        if clipped_end > clipped_start:
-            pygame.draw.rect(
-                surface,
-                wall_color,
-                (
-                    screen_x,
-                    clipped_start,
-                    1,
-                    clipped_end - clipped_start,
-                ),
-            )
+        # Выбираем изображение по стороне стены: NO, SO, WE или EA.
+        texture = _load_texture(scene.textures[hit.facing])
+        texture_width, texture_height = texture.get_size()
+
+        # wall_x показывает, в какой точке стены попал луч.
+        texture_x = int(hit.wall_x * texture_width)
+        texture_x = max(0, min(texture_x, texture_width - 1))
+
+        # Корректируем направление текстуры, чтобы она не отображалась
+        # зеркально на противоположных сторонах стен.
+        if (hit.side == 0 and ray[0] > 0) or (hit.side == 1 and ray[1] < 0):
+            texture_x = texture_width - texture_x - 1
+
+        # Вырезаем из текстуры одну вертикальную линию.
+        texture_column = texture.subsurface((texture_x, 0, 1, texture_height))
+
+        # Масштабируем линию до высоты стены.
+        scaled_column = pygame.transform.scale(
+            texture_column,
+            (1, line_height),
+        )
+
+        # Рисуем текстурированную полосу.
+        # Pygame автоматически обрежет её по границам поверхности.
+        surface.blit(scaled_column, (screen_x, draw_start))
 
 
 # Текущая поверхность игрового окна.
