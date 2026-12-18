@@ -1,4 +1,5 @@
 from dataclasses import replace
+from time import perf_counter
 
 from .model import Scene
 from .movement import ROTATION_SPEED, move_player, rotate_player
@@ -61,15 +62,19 @@ class App:
                 # Создаём новую сцену с обновлённым игроком.
                 self.scene = replace(self.scene, player=player)
 
-                # Рисуем текущую игровую сцену.
+                # Измеряем время непосредственной отрисовки кадра.
+                render_start = perf_counter()
                 render_display(self.scene)
+                render_time_ms = (perf_counter() - render_start) * 1000
 
                 # Показываем готовый кадр.
                 present()
 
                 # Выводим FPS в заголовок окна.
                 fps = get_fps()
-                set_window_caption(f"cub3D | {fps:.1f} FPS")
+                set_window_caption(
+                    f"cub3D | {fps:.1f} FPS | Render: {render_time_ms:.2f} ms"
+                )
 
         finally:
             # Освобождаем ресурсы Pygame.

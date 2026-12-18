@@ -10,12 +10,6 @@ from .raycast import camera_x, cast_ray, ray_direction
 SCREEN_WIDTH = 960
 SCREEN_HEIGHT = 600
 
-# Цвет стен с вертикальной и горизонтальной стороны.
-# side = 0 — немного темнее.
-# side = 1 — немного светлее.
-WALL_COLOR_DARK = (140, 140, 140)
-WALL_COLOR_LIGHT = (190, 190, 190)
-
 
 @lru_cache(maxsize=16)
 def _load_texture(path: Path) -> pygame.Surface:
