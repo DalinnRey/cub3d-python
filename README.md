@@ -62,7 +62,7 @@ python main.py maps/maze.cub
 
 ## Скриншот игры
 
-![Игровой процесс](docs/screenshots/game.png)
+![Игровой процесс](docs/screenshots/game.PNG)
 
 ## Тесты и проверки
 
